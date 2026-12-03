@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <title>Dynamische oefenwinkel</title>
+</head>
+<body>
+
+    <h1>Oefenwinkel</h1>
+
+    <div id="products"></div>
+
+    <script>
+        setTimeout(() => {
+            document.getElementById("products").innerHTML = `
+                <div class="product">
+                    <h2>Halfvolle melk</h2>
+                    <span class="price">€ 1,15</span>
+                    <span class="size">1 liter</span>
+                </div>
+                <div class="product">
+                    <h2>ontbijt bier</h2>
+                    <span class="price">€ 12,15</span>
+                    <span class="size">8 liter</span>
+                </div>
+                <div class="product">
+                    <h2>lunch bier</h2>
+                    <span class="price">€ 13,55</span>
+                    <span class="size">8,5 liter</span>
+                </div>
+                <div class="product">
+                    <h2>diner bier</h2>
+                    <span class="price">€ 15,05</span>
+                    <span class="size">7,8 liter</span>
+                </div>
+                <div class="product">
+                    <h2>nacht bier</h2>
+                    <span class="price">€ 14,66</span>
+                    <span class="size">7 liter</span>
+                </div>
+                <div class="product">
+                    <h2>nacht paracetamol 500mg</h2>
+                    <span class="price">€ 1,45</span>
+                    <span class="size">10 stuks</span>
+                </div>
+            `;
+        }, 2000);
+    </script>
+
+</body>
+</html>

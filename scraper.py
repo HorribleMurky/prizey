@@ -1,5 +1,6 @@
 import requests
 from bs4 import BeautifulSoup
+from playwright.sync_api import sync_playwright
 
 def fetch_html(url):
     response = requests.get(url, timeout=10)
@@ -45,16 +46,16 @@ def parse_jumbo_products(html, store):
 
 
 # jum_source = "http://127.0.0.1:8000/jumbo.html"
-# jum_input = fetch_html(jum_source)
-# jum_products = parse_jumbo_products(jum_input, "Jumbo")
+# jum_html = fetch_html(jum_source)
+# jum_products = parse_jumbo_products(jum_html, "Jumbo")
 # print(jum_products)
 # print(len(jum_products))
 
 
 
 ah_source = "http://127.0.0.1:8000/ah.html"
-ah_input = fetch_html(ah_source)
-ah_products = parse_ah_products(ah_input, "Albert Heijn")
+ah_html = fetch_html(ah_source)
+ah_products = parse_ah_products(ah_html, "Albert Heijn")
 
 print(ah_products)
 
