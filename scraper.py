@@ -1,61 +1,68 @@
 import requests
 from bs4 import BeautifulSoup
 
-
-"""
-
 def fetch_html(url):
     response = requests.get(url, timeout=10)
     response.raise_for_status()
+    response.encoding = "utf-8"
     return response.text
 
-
-def parse_products(response, store):
-    products = []
-    soup = BeautifulSoup(response, "html.parser")
-    for product in soup.select("div.product"):
-        productnaam = product.select_one("h2.product-name")
-        productprijs = product.select_one("span.product-price")
-        productinhoud = product.select_one("span.product-size")
-        products.append({"store": store, 
-                        "name": productnaam.get_text(strip=True), 
-                        "price_raw": None if productprijs is None else productprijs.get_text(strip=True), 
-                        "size_raw": None if productinhoud is None else productinhoud.get_text(strip=True)})
-    return products
-
-source = "http://127.0.0.1:8000/shop.html"
-input = fetch_html(source)
-products = parse_products(input, "Oefenwinkel")
-
-
-print(products)
-
-
-
-"""
-
-def fetch_html(url):
-    response = requests.get(url, timeout=10)
-    response.raise_for_status()
-    return response.text
-
-
-def parse_products(response, store):
-    products = []
+def parse_ah_products(response, store):
+    ah_products = []
     soup = BeautifulSoup(response, "html.parser")
     for product in soup.select('[data-testid="product-card-vertical-container"]'):
         productnaam = product.select_one('[data-testid="product-card-text-container"] p')
         productprijs = product.select_one('[data-testid="product-card-current-price"]')
         productinhoud = product.select_one('[data-testid="product-card-price-description"]')
-        products.append({"store": store, 
+        ah_products.append({"store": store, 
                         "name": productnaam.get_text(strip=True), 
                         "price_raw": None if productprijs is None else productprijs.get_text(strip=True), 
                         "size_raw": None if productinhoud is None else productinhoud.get_text(strip=True)})
-    return products
+    return ah_products
 
-source = "http://127.0.0.1:8000/ah.html"
-input = fetch_html(source)
-products = parse_products(input, "Albert Heijn")
+def parse_categories(xml_data):
+    categories = []
+    soup = BeautifulSoup(xml_data, "xml")
+    for category in soup.select("loc"):
+        categories.append(category.get_text(strip=True))
+    return categories
+
+def parse_jumbo_products(html, store):
+    jum_products = []
+    soup = BeautifulSoup(html, "html.parser")
+    for product in soup.select("div.product-card"):
+        productID = product.get("data-product-id")
+        productnaam = product.select_one("h3.jum-heading")
+        productprijs = product.select_one(".current-price .screenreader-only")
+        unit_price_raw = product.select_one("div.price-per-unit .screenreader-only")
+        product_quantity = product.select_one('[data-testid="jum-card-subtitle"]')
+        jum_products.append({"store": store, "productID": productID,
+                         "name": productnaam.get_text(strip=True), 
+                         "price_raw": None if productprijs is None else productprijs.get_text(strip=True), 
+                         "unit_price_raw": None if unit_price_raw is None else unit_price_raw.get_text(strip=True),
+                         "size_raw": None if product_quantity is None else product_quantity.get_text(strip=True)})
+    return jum_products
 
 
-print(products)
+# jum_source = "http://127.0.0.1:8000/jumbo.html"
+# jum_input = fetch_html(jum_source)
+# jum_products = parse_jumbo_products(jum_input, "Jumbo")
+# print(jum_products)
+# print(len(jum_products))
+
+
+
+ah_source = "http://127.0.0.1:8000/ah.html"
+ah_input = fetch_html(ah_source)
+ah_products = parse_ah_products(ah_input, "Albert Heijn")
+
+print(ah_products)
+
+
+###xml
+
+# source = "http://127.0.0.1:8000/categories.xml"
+# xml_data = fetch_html(source)
+# categories = parse_categories(xml_data)
+
+# print(categories)
