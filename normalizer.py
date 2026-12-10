@@ -108,17 +108,14 @@ def calculate_unit_price(price_cents, size, unit):
     try:
         if (size is not None and 
         price_cents is not None and 
-        size is not None and 
-        size > 0 and
-        unit  in ("g", "ml")):
-            price_per_unit = round(price_cents / size * 1000)
-            return price_per_unit
-        elif (size is not None and 
-        price_cents is not None and 
-        size is not None and 
-        size > 0):
-            price_per_unit = round(price_cents / size)
-            return price_per_unit
+        size > 0 and 
+        price_cents is >= 0):      
+            if (unit  in ("g", "ml")):
+                price_per_unit = round(price_cents / size * 1000)
+                return price_per_unit
+            else:
+                price_per_unit = round(price_cents / size)
+                return price_per_unit
         else:
             return None
     except:
