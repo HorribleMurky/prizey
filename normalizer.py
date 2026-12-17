@@ -40,38 +40,56 @@ raw_sizes = [
 ]
 
 # test data
-unit_price_tests = [
-    {"name": "Volle yoghurt", "price_raw": "€ 1,99", "size_raw": "500 g"},
-    {"name": "Pasta", "price_raw": "Prijs: € 2,49", "size_raw": "750 g"},
-    {"name": "Halfvolle melk", "price_raw": "1.19", "size_raw": "1 liter"},
-    {"name": "Sinaasappelsap", "price_raw": "€ 2,99", "size_raw": "1,5 liter"},
-    {"name": "Eieren", "price_raw": "2.40", "size_raw": "6 stuks"},
-    {"name": "Dozen thee", "price_raw": "€ 5,00", "size_raw": "5 dozen"},
-    {"name": "Rijst", "price_raw": "1.99", "size_raw": "0 g"},
-    {"name": "Aardappelen", "price_raw": "1.99", "size_raw": "kg"},
-    {"name": "Bloem", "price_raw": None, "size_raw": "500 g"},
-    {"name": "Suiker", "price_raw": "1.99", "size_raw": "-500 g"},
-    {"name": "Havermout", "price_raw": "1.99", "size_raw": "500"},
-    {"name": "Komkommer", "price_raw": None, "size_raw": None}
+raw_products = [
+    {"name": "Volle yoghurt", "store": "Oefenwinkel A", "product_id": "A-001", "price_raw": "€ 1,99", "size_raw": "500 g"},
+    {"name": "Volle yoghurt", "store": "Oefenwinkel B", "product_id": "B-001", "price_raw": "Prijs: € 3,49", "size_raw": "1 kg"},
+    {"name": "Halfvolle melk", "store": "Oefenwinkel A", "product_id": "A-002", "price_raw": "1.19", "size_raw": "1 liter"},
+    {"name": "Eieren", "store": "Oefenwinkel B", "product_id": "B-002", "price_raw": "€ 2,40", "size_raw": "6 stuks"},
+    {"name": "Bloem", "store": "Oefenwinkel A", "product_id": "A-003", "price_raw": None, "size_raw": "500 g"},
+    {"name": "Prei", "store": "Oefenwinkel B", "product_id": "B-003", "price_raw": "0.65", "size_raw": "per stuk"},
+    {"name": "Dozen thee", "store": "Oefenwinkel A", "product_id": "A-004", "price_raw": "5.00", "size_raw": "5 dozen"},
+    {"name": "Komkommer", "store": "Oefenwinkel B", "product_id": "B-004", "price_raw": None, "size_raw": None},
+    {"name": "Havermout", "price_raw": "1.99", "size_raw": "500"}
 ]
+
+comparison_units = {"g":"kg",
+                    "ml":"liter",
+                    "stuks":"stuk"
+                    }
+comparison_factor = {"g":1000,
+                    "ml":1000,
+                    "stuks":1
+                    }
 
 
 conversion_factors = {"g": 1, "kg": 1000, "mg":0.001, "l": 1000, "liter": 1000, "ml": 1,}
 standard_units = {"g": "g", "kg": "g", "liter": "ml", "ml": "ml", "mg": "g",
 "l": "ml"}
 
+price_validation_tests = [
+    "€ 1,99",
+    "Prijs: € 2,49",
+    "1.19",
+    "€ 0,00",
+    "2 voor € 3,99",
+    "Product 123",
+    "-1,50",
+    "Prijs onbekend",
+    None
+]
+
 # converts price to price in cents
 def normalize_price(price):
     try:
-        price = re.sub(r'[^\d,\.]', "", price or "")
+        price = re.sub(r'[^\s?\d+,\.]', "", price or "")
         price = price.replace(",", ".")
         price = round(float(price) * 100)
-        if price > 0:
-            return price
+        if price >= 0:
+            return {"price_cents":price}
         else:
-            return None
+            return {"price_cents": None}
     except (AttributeError, ValueError):
-        return None
+        return {"price_cents": None}
 
 # splits unit numbers from unit names
 def normalize_size(size):
@@ -89,8 +107,9 @@ def normalize_size(size):
                 "unit": units } 
     except (AttributeError, ValueError):
         return {"quantity": None, "unit": None}
+    return {"quantity": None, "unit": None}
                                 
-# Normalizes units to G or ML if possible.
+# Normalizes units to g or ML if possible.
 def convert_size(size_normal):
     try:
         units = size_normal["unit"]
@@ -100,67 +119,61 @@ def convert_size(size_normal):
         converted_units = standard_units.get(units, units)
         final_size = {"quantity": converted_size, "unit": converted_units}
     except (AttributeError, ValueError, KeyError):
-        return {"quantity": None, "unit": None}
+        return {
+        "quantity": None,
+        "unit": None
+        }
     return final_size
 
 #Calculate price per unit for product. per 1000ml (1L) or 1000g (1kg)
 def calculate_unit_price(price_cents, size, unit):
-    try:
-        if (size is not None and 
-        price_cents is not None and 
-        size > 0 and 
-        price_cents is >= 0):      
-            if (unit  in ("g", "ml")):
-                price_per_unit = round(price_cents / size * 1000)
-                return price_per_unit
-            else:
-                price_per_unit = round(price_cents / size)
-                return price_per_unit
-        else:
-            return None
-    except:
-        return None
-        
+    if (size is not None and 
+    price_cents is not None and
+    unit is not None and 
+    size > 0 and 
+    price_cents >= 0):      
+        price_unit = price_cents / size
+        factor = comparison_factor.get(unit, 1)
+        price_per_unit = round(price_unit * factor)
+        unit_converted = comparison_units.get(unit, unit)
+        conversion = {"price_per_unit":price_per_unit, 
+                        "comparison_unit": unit_converted}
+        return conversion
 
-sizes = []
-normal_products = []
-product_normal = []
-prices = []
-
-
-for product in unit_price_tests:
-    size_normal = normalize_size(product['size_raw'])
-    # print(size_normal)
-    if size_normal is not None and size_normal['quantity'] is not None:
-        size_converted = convert_size(size_normal)
-    elif size_normal is not None and size_normal['quantity'] is None:
-        size_converted = size_normal
     else:
-        size_converted = {"quantity": None, "unit": None}
-    price_normal = normalize_price(product['price_raw'])
-    product_name = product['name']
-    if (price_normal is not None 
-    or size_converted['quantity'] is not None 
-    or size_converted['unit'] is not None):
-        product_normalized = {"name": product_name,
-                              "price_cents": price_normal, 
-                              "quantity": size_converted["quantity"], 
-                              "unit": size_converted["unit"]}
-        normal_products.append(product_normalized)
+        return {"price_per_unit": None, "comparison_unit": None}
     
-
-# for object in normal_products:
-#     print(object)
-
-price_per_unit = []
-for products in normal_products:
-    unit_pice = calculate_unit_price(products["price_cents"], products['quantity'],products['unit'])
-    unit_ad = products['unit']
-    product_name = products["name"]
-    product_full = {"name": product_name, "price_per_unit": unit_pice, "unit": unit_ad}
-    price_per_unit.append(product_full)
+def normalize_product(raw_product):
+    size_normal = normalize_size(raw_product['size_raw'])
+    product_full = {"name": raw_product.get("name"), 
+                    "store": raw_product.get("store"), 
+                    "product_id": raw_product.get("product_id"), 
+                    "price_cents" :None,
+                    "quantity":size_normal.get("quantity"), 
+                    "unit": size_normal.get("unit"), 
+                    "price_per_unit": None,
+                    "comparison_unit": None}
+    if product_full['quantity'] is not None:
+        product_full.update(convert_size(product_full))
+    product_full.update(normalize_price(raw_product['price_raw']))
+    product_full.update(calculate_unit_price(product_full["price_cents"], product_full['quantity'], product_full['unit']))
+    return product_full
     
+    
+test = []
+for price in price_validation_tests:
+    prizes = normalize_price(price)
+    test.append(prizes)
 
-for output in price_per_unit:
-    print(output)
+
+
+
+# final_product = []
+# for products in raw_products:
+#     full_product = normalize_product(products)
+#     final_product.append(full_product)
+    
+for things in test:
+    print(things)
+
 
