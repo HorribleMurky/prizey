@@ -1,2 +1,2 @@
 # prizey
-Vergelijk boodschappen prijzen van verschillende suppermarkten voor hetzelfde product.
+Compare store prices of groceries by collecting prices from different stores. 
